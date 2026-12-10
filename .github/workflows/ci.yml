@@ -7,9 +7,9 @@
 #  - IDs de conta AWS são mascarados nos logs (que são públicos).
 name: CI (pull request)
 
+# Só manual (Actions → Run workflow): os disparos automáticos saíram por custo (dez/2026).
 on:
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
