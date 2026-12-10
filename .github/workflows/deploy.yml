@@ -9,10 +9,8 @@
 # Repositório público: IDs de conta mascarados nos logs.
 name: Deploy das aplicações
 
+# Só manual (Actions → Run workflow): os disparos automáticos saíram por custo (dez/2026).
 on:
-  push:
-    branches: [main]
-    paths: ["apps/**"]
   workflow_dispatch:
     inputs:
       aplicacao:
