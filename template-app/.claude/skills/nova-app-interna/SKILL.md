@@ -43,4 +43,4 @@ Corrija qualquer erro `[Infra-Aws]` ou `AwsSolutions-*`. Não suprima regras do 
 `powershell -File scripts/implantar-sandbox.ps1`: mostra o `cdk diff` e pede confirmação antes de implantar.
 
 ## 6. Entregar
-Faça commits pequenos e em português (o hook valida antes de cada commit). Depois, faça push da branch e oriente o usuário a acompanhar o PR: o pipeline mostra o diff, um revisor aprova, o merge implanta em dev, e prod exige aprovação.
+Faça commits pequenos e em português (o hook valida antes de cada commit). Depois, faça push da branch e oriente o usuário a acompanhar o PR: o CI e o deploy são disparados à mão no GitHub Actions; um revisor aprova o PR, o deploy implanta em dev, e prod exige aprovação.

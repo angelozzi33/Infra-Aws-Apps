@@ -12,7 +12,7 @@ Você está ajudando um colaborador a construir uma **aplicação interna** sobr
 ## Regras obrigatórias (normas da plataforma)
 1. **Não crie infraestrutura fora da biblioteca.** Nada de `new Bucket`, `new Function`, VPC, EC2, RDS, usuário IAM ou chave de acesso. Precisa de algo que não existe? Oriente o usuário a pedir no Portal (alteração ou exceção, N-07).
 2. **Toda API é autenticada.** Não remova o autorizador JWT nem crie rotas públicas.
-3. **Deploy em dev/prod só pelo pipeline** (pull request → revisão → merge). Você pode, no máximo, rodar `scripts/implantar-sandbox.ps1`, com confirmação do usuário.
+3. **Deploy em dev/prod só pelo pipeline** (pull request → revisão → merge → disparo do deploy). Você pode, no máximo, rodar `scripts/implantar-sandbox.ps1`, com confirmação do usuário.
 4. **Dados:** respeite a classificação do `app.json`.
    - Não use dados reais de produção para testes.
    - Nunca coloque dados pessoais (CPF, salário, saúde) em logs.
@@ -38,4 +38,4 @@ cd infra; cdk synth -c ambiente=sandbox   # valida tags, cdk-nag e regras da pla
 O hook do projeto roda essas validações automaticamente antes de cada `git commit`.
 
 ## Quem procurar
-Dúvidas sobre a plataforma, exceções ou custos: abra uma solicitação de **Suporte** no Portal Infra-Aws.
+Dúvidas sobre a plataforma, exceções ou custos: fale com a equipe da Plataforma.
