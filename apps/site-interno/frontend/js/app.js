@@ -3,9 +3,10 @@
 // e textos sempre via h()/textContent (ui.js) — nunca innerHTML com dados.
 import { tratarRetorno, sessao, entrar, sair, carregarConfig } from './auth.js';
 import { api } from './api.js';
-import { h, tabela, campo, aviso, usd } from './ui.js';
+import { h, tabela, campo, aviso, usd, hojeEmBrasilia } from './ui.js';
 
-const mesAtual = () => new Date().toISOString().slice(0, 7);
+const hoje = () => hojeEmBrasilia();
+const mesAtual = () => hoje().slice(0, 7);
 let mes = mesAtual();
 let cfg = null;
 
@@ -20,7 +21,7 @@ function seletorMes(aoMudar) {
 async function telaLancamentos(recarregar) {
   const lista = await api('GET', '/registros?mes=' + mes);
   const msg = h('div', {});
-  const data = h('input', { type: 'date', required: true, value: new Date().toISOString().slice(0, 10) });
+  const data = h('input', { type: 'date', required: true, value: hoje() });
   const categoria = h('input', { required: true, maxlength: 60, placeholder: 'ex.: Viagem' });
   const descricao = h('input', { maxlength: 200 });
   const valor = h('input', { type: 'number', required: true, min: '0.01', step: '0.01' });
@@ -55,7 +56,7 @@ async function telaImportar() {
         msg.replaceChildren(aviso(`${r.importados} lançamento(s) importado(s).`, 'ok'), ...r.erros.map(e => aviso(e, 'erro')));
       } catch (e) { msg.replaceChildren(aviso(e.message, 'erro')); }
     }
-  }, campo('Arquivo CSV', arquivo, 'Formato: data;categoria;descricao;valor — até 500 linhas. Datas AAAA-MM-DD ou DD/MM/AAAA.'),
+  }, campo('Arquivo CSV', arquivo, 'Formato: data;categoria;descricao;valor — até 500 linhas. Datas AAAA-MM-DD ou DD/MM/AAAA. Valor 1234,50 ou 1234.50.'),
     campo('Conteúdo', texto), msg, h('div', { class: 'acoes' }, h('button', { class: 'botao primario', type: 'submit' }, 'Importar')));
   return [h('header', { class: 'cabecalho' }, h('h1', {}, 'Importar CSV')), form];
 }

@@ -130,7 +130,7 @@ Todas as rotas exigem token. O API Gateway encaminha `GET`, `POST`, `PUT` e `DEL
 
 | Método e rota | Entrada | O que faz |
 |---|---|---|
-| `GET /api/registros?mes=AAAA-MM` | Mês (padrão: atual, em UTC) | Lista os lançamentos |
+| `GET /api/registros?mes=AAAA-MM` | Mês (padrão: atual, em Brasília) | Lista os lançamentos |
 | `POST /api/registros` | JSON com data, categoria, descrição e valor | Inclui |
 | `DELETE /api/registros/{id}` | Id | Exclui |
 | `POST /api/importar` | Texto CSV | Importa e devolve total e erros por linha |
@@ -155,7 +155,7 @@ Erros voltam como `{"erro": "texto"}`, com 400, 401, 404, 413 (corpo acima de 20
 | `departamento` | `financeiro` | `financeiro` | |
 | `criticidade` | `Departamental` | `Departamental` | `Pessoal`, `Departamental` ou `Critica` |
 | `classificacao` | `Interna` | `Interna` | `Publica`, `Interna`, `Confidencial` ou `Pessoal` |
-| `padrao` | `AppWebDados` | `SiteInterno` | Informativo: o `Program.cs` sempre usa `AppWebDados` |
+| `padrao` | `AppWebDados` | `SiteInterno` | O `Program.cs` sempre usa `AppWebDados`; outro valor gera aviso no synth |
 | `solicitacao` | `SOL-0001` | `SOL-0002` | Pedido de origem |
 | `orcamentoMensalUsd` | 3 | 1 | Acima de 0 e até 1.000 |
 
@@ -194,7 +194,7 @@ Os dois workflows têm só disparo manual (`workflow_dispatch`).
 | Workflow | Job | Passos |
 |---|---|---|
 | `ci.yml` | `testes-e-synth` | Testa o modelo e cada aplicação e roda `cdk synth -c ambiente=dev` |
-| `ci.yml` | `diff` | Comentaria o `cdk diff` no pull request. A condição depende do evento de pull request, que o disparo manual não traz; por isso não roda |
+| `ci.yml` | `diff` | Só com `aplicacao` preenchida e a partir da `main` (a role de leitura não aceita outra branch): `cdk diff` contra dev no resumo da execução, com o ID da conta trocado por marcador. Ainda não executado no GitHub |
 | `deploy.yml` | `detectar` | Valida o nome informado em `aplicacao` e confere se as contas estão configuradas |
 | `deploy.yml` | `dev (<app>)` | Environment `desenvolvimento`: testes, credencial temporária, `cdk deploy`, endereço publicado |
 | `deploy.yml` | `prod (<app>)` | Environment `producao`, depois de dev e da liberação: `cdk deploy` |
@@ -231,11 +231,11 @@ O script `scripts/implantar-sandbox.ps1` (parâmetro `-Perfil`, padrão `infra-a
 
 | Projeto | Casos | Cobre |
 |---|---|---|
-| `template-app` | 4 | Validação, leitura do CSV e relatório |
-| `apps/relatorio-despesas` | 4 | Os mesmos |
-| `apps/site-interno` | 4 | Os mesmos |
+| `template-app` | 20 | Validação, leitura do CSV e dos valores, mês em Brasília e relatório |
+| `apps/relatorio-despesas` | 20 | Os mesmos |
+| `apps/site-interno` | 20 | Os mesmos |
 
-A contagem veio da leitura do código. **Os testes não foram executados nesta revisão**, porque o ambiente não tem o SDK do .NET. Não há teste do front-end, das rotas nem do acesso ao banco.
+Executados em 30/12/2026: passaram nas três pastas, e o `cdk synth` (com a biblioteca 0.1.7 compilada do repositório da plataforma) também. Não há teste do front-end, das rotas nem do acesso ao banco.
 
 ## 11. Decisões
 
@@ -253,11 +253,7 @@ Os registros de decisão (ADRs) ficam no repositório da plataforma. As que mold
 
 | ID | Item | Onde está |
 |---|---|---|
-| T-01 | O modelo ignora o campo `padrao` do `app.json` | `template-app/infra/src/App.Infra/Program.cs` |
-| T-02 | O front-end lê `mensagem`, e a API devolve `erro`: a pessoa vê um texto genérico | `frontend/js/api.js` |
-| T-03 | Mês e data padrão em UTC | `frontend/js/app.js`, `Funcao.cs` |
-| T-04 | CSV com vírgula como separador interpreta errado o valor com vírgula decimal, e `1.234` é lido como 1,234 | `Transformacao.cs` |
-| T-05 | O job `diff` do CI não é acionado | `.github/workflows/ci.yml` |
+| T-01 | O modelo só implanta `AppWebDados`; para outro `padrao`, avisa em vez de adaptar. `SiteInterno` puro não tem login, e em `site-interno` a troca apagaria a tabela | `infra/src/App.Infra/Program.cs` |
 | T-06 | O código do modelo é copiado, sem mecanismo de atualização das aplicações | `apps/` |
 | T-07 | Sem testes de rota, banco e front-end | `backend/tests/` |
 

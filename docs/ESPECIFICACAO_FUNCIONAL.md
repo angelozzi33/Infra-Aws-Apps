@@ -82,7 +82,7 @@ Tudo nesta seção vale para o modelo e para as duas aplicações, que compartil
 ### RF-LAN-01: Listar lançamentos do mês
 
 - **O que faz:** mostra os lançamentos do mês escolhido.
-- **Regra:** o mês padrão é o atual, calculado em UTC. No fim do último dia do mês, à noite, a tela já pode abrir no mês seguinte.
+- **Regra:** o mês padrão é o atual, no horário de Brasília.
 - **Situação:** Implementado.
 
 ### RF-LAN-02: Incluir lançamento
@@ -109,12 +109,12 @@ Tudo nesta seção vale para o modelo e para as duas aplicações, que compartil
 
 | ID | Regra |
 |---|---|
-| RN-IMP-01 | Separador `;` ou `,`. Use `;` quando o valor tiver vírgula decimal |
+| RN-IMP-01 | Separador `;` ou `,`. Com `,` como separador, os centavos precisam de ponto: linha terminada em `45,90` é recusada com a explicação |
 | RN-IMP-02 | O cabeçalho é opcional: a primeira linha é ignorada se começar com "data" |
 | RN-IMP-03 | Aceita data `AAAA-MM-DD` ou `DD/MM/AAAA` |
 | RN-IMP-04 | Até 500 linhas por arquivo, mais o cabeçalho, e 200.000 caracteres por envio |
 | RN-IMP-05 | Linha com erro é informada pelo número e não impede as demais |
-| RN-IMP-06 | O valor aceita `1234,50`, `1.234,50` ou `1234.50`. Não use ponto de milhar sem os centavos: `1.234` é lido como 1,234 |
+| RN-IMP-06 | O valor aceita `1234,50`, `1.234,50` ou `1234.50`. Valor com duas leituras possíveis, como `1.234` ou `1,234.50`, é recusado com aviso |
 
 - **Efeito:** mostra quantas linhas entraram e a lista de erros. Importar duas vezes o mesmo arquivo duplica os lançamentos.
 - **Situação:** Implementado.
@@ -128,13 +128,13 @@ Tudo nesta seção vale para o modelo e para as duas aplicações, que compartil
 
 - **O que faz:** depois da aprovação, o Portal abre um pull request com `apps/<nome>/`, cópia do modelo, e um `app.json` com os dados do pedido.
 - **Regra:** o `app.json` é gerado pelo Portal e não se edita à mão.
-- **Situação:** Parcial. O campo `padrao` é informativo: o modelo sempre entrega site, API e banco, seja qual for o padrão pedido. É o caso de `site-interno`.
+- **Situação:** Parcial. O modelo sempre entrega site com login, API e banco. Se o pedido for de outro padrão, a verificação mostra um aviso para a Plataforma adaptar. É o caso de `site-interno`.
 
 ### RF-CIC-02: Verificação (CI)
 
 - **O que faz:** testa o modelo e as aplicações e confere se a infraestrutura segue as regras da plataforma.
 - **Regra:** o disparo é manual, na aba *Actions*.
-- **Situação:** Parcial. O comentário com a diferença de infraestrutura no pull request existe no arquivo, mas não é acionado no modo manual.
+- **Situação:** Implementado. Informando uma aplicação, a partir da `main`, o resumo da execução mostra o que mudaria em dev.
 
 ### RF-CIC-03: Implantação
 
@@ -191,12 +191,8 @@ O lançamento não tem estados: existe até ser excluído.
 
 | ID | Lacuna |
 |---|---|
-| L-01 | `site-interno` foi pedida como site, mas entrega a tela de lançamentos do modelo |
-| L-02 | Mensagens de validação do servidor aparecem na tela como um erro genérico |
-| L-03 | O mês e a data padrão usam UTC, e não o horário de Brasília |
-| L-04 | Na importação, vírgula como separador conflita com valor decimal com vírgula: a linha pode entrar com valor errado, sem aviso. Confira o relatório depois de importar |
+| L-01 | `site-interno` foi pedida como site, mas entrega a tela de lançamentos do modelo. Trocar para o padrão `SiteInterno` apaga a tabela de lançamentos e deixa a página **sem login**, aberta a quem tiver o endereço. Precisa de decisão do responsável: o conteúdo e se deve exigir login |
 | L-05 | Não há edição nem exportação de lançamentos |
-| L-06 | O CI não comenta a diferença de infraestrutura no pull request |
 
 ## 10. Glossário
 

@@ -16,7 +16,7 @@ export async function api(metodo, caminho, corpo) {
   });
   const dados = await r.json().catch(() => ({}));
   if (r.status === 401) { await entrar(); throw new ErroApi(401, 'SEM_SESSAO', 'Sessão expirada.'); }
-  if (!r.ok) throw new ErroApi(r.status, dados.erro, dados.mensagem || 'Erro na requisição.');
+  if (!r.ok) throw new ErroApi(r.status, dados.erro, dados.mensagem || dados.erro || 'Erro na requisição.');
   return dados;
 }
 

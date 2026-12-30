@@ -17,6 +17,10 @@ export function h(tag, atributos = {}, ...filhos) {
   return el;
 }
 
+/** Data de hoje (AAAA-MM-DD) em Brasília. toISOString() usa UTC e vira o dia às 21h. */
+export const hojeEmBrasilia = (agora = new Date()) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(agora);
+
 export const dataHora = (iso) => iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 export const usd = (v) => 'US$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
