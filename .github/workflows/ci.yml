@@ -1,15 +1,21 @@
-# Pipeline de PR das aplicações: testes, synth (cdk-nag + regras da plataforma) e cdk diff comentado.
+# Verificação das aplicações: testes, synth (cdk-nag + regras da plataforma) e, se informada uma aplicação,
+# o cdk diff contra dev no resumo da execução.
 # Nenhum job deste arquivo implanta: a role de leitura só assume a lookup role do CDK.
 #
 # Repositório PÚBLICO (ADR-026):
-#  - PRs de fork NÃO recebem token OIDC nem segredos; o job "diff" só roda para branches deste repositório.
+#  - PRs de fork NÃO recebem token OIDC nem segredos; o job "diff" só roda a partir da main.
 #  - Nunca usar o gatilho pull_request_target (ele roda código de fork com permissões do repositório).
 #  - IDs de conta AWS são mascarados nos logs (que são públicos).
-name: CI (pull request)
+name: CI (verificação)
 
 # Só manual (Actions → Run workflow): os disparos automáticos saíram por custo (dez/2026).
 on:
   workflow_dispatch:
+    inputs:
+      aplicacao:
+        description: "Opcional: aplicação (pasta em apps/) para ver o cdk diff contra dev. Só na main"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -62,8 +68,9 @@ jobs:
           done
 
   diff:
-    # Só com a conta dev configurada e só para branches DESTE repositório (fork não recebe token OIDC).
-    if: vars.AWS_CONTA_DEV != '' && github.event.pull_request.head.repo.full_name == github.repository
+    # Mostra o que mudaria em dev na aplicação informada, antes do deploy. Só a partir da main: a role de
+    # leitura não aceita o token OIDC de outras branches.
+    if: inputs.aplicacao != '' && github.ref == 'refs/heads/main' && vars.AWS_CONTA_DEV != ''
     needs: testes-e-synth
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -71,15 +78,18 @@ jobs:
       contents: read
       packages: read
       id-token: write       # OIDC: troca o token do GitHub por credenciais temporárias da AWS
-      pull-requests: write  # comentar o diff no PR
     steps:
       - name: Mascarar IDs de conta nos logs (repositório público)
         env:
           CONTA_DEV: ${{ vars.AWS_CONTA_DEV }}
         run: echo "::add-mask::$CONTA_DEV"
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
+      - name: Conferir o nome da aplicação
+        env:
+          APP: ${{ inputs.aplicacao }}
+        run: |
+          [[ "$APP" =~ ^[a-z][a-z0-9-]{2,29}$ ]] && [ -f "apps/$APP/infra/cdk.json" ] \
+            || { echo "::error::Aplicação não encontrada em apps/."; exit 1; }
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "10.0.x"
@@ -94,27 +104,13 @@ jobs:
           role-to-assume: arn:aws:iam::${{ vars.AWS_CONTA_DEV }}:role/infra-aws-plataforma-github-leitura
           aws-region: us-east-1
           mask-aws-account-id: true
-      - name: cdk diff das aplicações alteradas
+      - name: cdk diff (dev)
         env:
-          BASE: ${{ github.base_ref }}
+          APP: ${{ inputs.aplicacao }}
+          CONTA_DEV: ${{ vars.AWS_CONTA_DEV }}
         run: |
-          apps=$(git diff --name-only "origin/$BASE...HEAD" | grep '^apps/' | cut -d/ -f2 | sort -u || true)
-          echo "## cdk diff (dev)" > diff.md
-          if [ -z "$apps" ]; then echo "Nenhuma aplicação alterada neste PR." >> diff.md; fi
-          for app in $apps; do
-            [[ "$app" =~ ^[a-z][a-z0-9-]{2,29}$ ]] || continue
-            [ -f "apps/$app/infra/cdk.json" ] || continue
-            echo "### $app" >> diff.md
-            echo '```diff' >> diff.md
-            (cd "apps/$app/infra" && cdk diff --no-change-set -c ambiente=dev 2>&1 | tail -n 300) >> diff.md || true
-            echo '```' >> diff.md
-          done
-          # O comentário é público: troca o ID da conta por um marcador.
-          sed -i "s/${{ vars.AWS_CONTA_DEV }}/<conta-dev>/g" diff.md
-      - name: Comentar no PR
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const fs = require('fs');
-            const corpo = fs.readFileSync('diff.md', 'utf8').slice(0, 60000);
-            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body: corpo });
+          estado=0
+          (cd "apps/$APP/infra" && cdk diff --no-change-set -c ambiente=dev) > diff.txt 2>&1 || estado=$?
+          # O resumo da execução é público: troca o ID da conta por um marcador.
+          { echo "## cdk diff de $APP (dev)"; echo '```diff'; tail -n 300 diff.txt | sed "s/$CONTA_DEV/<conta-dev>/g"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$estado"

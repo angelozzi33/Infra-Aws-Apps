@@ -42,6 +42,10 @@ namespace App.Backend
     public static class Transformacao
     {
         private static readonly Regex RegexData = new Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
+        private static readonly Regex RegexValorVirgula = new Regex("^-?([0-9]+|[0-9]{1,3}(\\.[0-9]{3})+),[0-9]{1,2}$");
+        private static readonly Regex RegexValorPonto = new Regex("^-?[0-9]+(\\.[0-9]{1,2})?$");
+        private static readonly Regex RegexInteiro = new Regex("^\\s*\"?\\s*(R\\$)?\\s*-?[0-9][0-9.]*\\s*$");
+        private static readonly Regex RegexCentavos = new Regex("^\\s*[0-9]{1,2}\\s*\"?\\s*$");
         public const int LimiteLinhasImportacao = 500;
 
         public static List<string> Validar(Registro r)
@@ -65,6 +69,7 @@ namespace App.Backend
         /// <summary>
         /// Lê CSV no formato "data;categoria;descricao;valor" (separador ; ou ,; valor com vírgula decimal
         /// ou ponto). A primeira linha pode ser cabeçalho. Retorna registros válidos e erros por linha.
+        /// Valor que pode ser lido de dois jeitos é recusado com aviso, nunca adivinhado.
         /// </summary>
         public static (List<Registro> Registros, List<string> Erros) LerCsv(string conteudo)
         {
@@ -83,11 +88,15 @@ namespace App.Backend
                 var separador = linha.Contains(';') ? ';' : ',';
                 var campos = linha.Split(separador);
                 if (campos.Length < 4) { erros.Add($"Linha {i + 1}: esperado data;categoria;descricao;valor."); continue; }
-                var textoValor = campos[^1].Trim().Replace("R$", "").Trim();
-                if (separador == ';' && textoValor.Contains(',')) textoValor = textoValor.Replace(".", "").Replace(",", ".");
-                if (!decimal.TryParse(textoValor, NumberStyles.Number, CultureInfo.InvariantCulture, out var valor))
+                // "...,Táxi,45,90": o separador e a vírgula dos centavos são o mesmo caractere.
+                if (separador == ',' && campos.Length > 4 && RegexInteiro.IsMatch(campos[^2]) && RegexCentavos.IsMatch(campos[^1]))
                 {
-                    erros.Add($"Linha {i + 1}: valor '{campos[^1]}' inválido.");
+                    erros.Add($"Linha {i + 1}: valor com vírgula num arquivo separado por vírgula. Separe as colunas com ponto e vírgula (;) ou use ponto nos centavos.");
+                    continue;
+                }
+                if (!LerValor(campos[^1], out var valor))
+                {
+                    erros.Add($"Linha {i + 1}: valor '{campos[^1].Trim()}' inválido. Escreva 1234,50 ou 1234.50; milhar com ponto só junto dos centavos (1.234,50).");
                     continue;
                 }
                 var registro = new Registro
@@ -103,6 +112,26 @@ namespace App.Backend
             }
             return (registros, erros);
         }
+
+        /// <summary>
+        /// Lê "1234", "1234,5", "1.234,50" ou "1234.50". Recusa o que tem duas leituras, como "1.234"
+        /// (mil duzentos e trinta e quatro, ou um inteiro e 234 milésimos?) e "1,234.50".
+        /// </summary>
+        public static bool LerValor(string texto, out decimal valor)
+        {
+            valor = 0;
+            var t = (texto ?? "").Replace("R$", "").Trim();
+            if (RegexValorVirgula.IsMatch(t)) t = t.Replace(".", "").Replace(",", ".");
+            else if (!RegexValorPonto.IsMatch(t)) return false;
+            return decimal.TryParse(t, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out valor);
+        }
+
+        /// <summary>
+        /// Mês corrente (AAAA-MM) em Brasília. Diferença fixa de 3 horas: não há horário de verão desde 2019,
+        /// e assim a função não depende da base de fusos do ambiente da Lambda.
+        /// </summary>
+        public static string MesAtual(DateTimeOffset agora) =>
+            agora.ToOffset(TimeSpan.FromHours(-3)).ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
         /// <summary>Aceita AAAA-MM-DD ou DD/MM/AAAA.</summary>
         public static string ConverterData(string texto) =>

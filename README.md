@@ -6,7 +6,7 @@ A plataforma (fundação, biblioteca de constructs e Portal) fica no repositóri
 ```
 template-app/        modelo que o Portal copia para cada aplicação aprovada
 apps/<nome>/         uma pasta por aplicação (gerada por PR do Portal)
-.github/workflows/   CI dos PRs (testes, synth, cdk diff) e deploy (dev automático; prod com aprovação)
+.github/workflows/   CI (testes e synth) e deploy (dev e, com liberação, prod); disparo manual
 nuget.config         fonte da biblioteca Marutech.InfraAws.Cdk (GitHub Packages)
 Directory.Packages.props  versões fixadas de todos os pacotes, inclusive a biblioteca
 ```
@@ -14,12 +14,16 @@ Directory.Packages.props  versões fixadas de todos os pacotes, inclusive a bibl
 ## Como uma aplicação nasce
 1. Alguém pede a aplicação no Portal e o gestor aprova.
 2. O Portal abre um PR criando `apps/<nome>/` a partir de `template-app/`.
-3. O CI roda testes, `cdk synth` (com cdk-nag e as regras da plataforma) e comenta o `cdk diff`.
-4. Merge na `main`: deploy em **dev** automático; **prod** espera a aprovação de um revisor.
+3. O CI, disparado à mão na aba *Actions*, roda os testes e o `cdk synth` (com cdk-nag e as regras da plataforma).
+4. Depois do merge na `main`, alguém dispara *Deploy das aplicações* com o nome da aplicação: **dev** é implantado e **prod** espera a liberação.
+
+## Documentação
+- [Especificação funcional](docs/ESPECIFICACAO_FUNCIONAL.md): o que as aplicações fazem.
+- [Especificação técnica](docs/ESPECIFICACAO_TECNICA.md): como estão construídas.
 
 ## Repositório público: cuidados
 - **Nunca** coloque senhas, tokens, chaves ou dados pessoais nos arquivos. Segredos ficam no SSM Parameter Store (N-03).
-- PRs de fork rodam testes, mas não recebem acesso à AWS. Contribuições externas precisam de aprovação para rodar o Actions.
+- Os workflows são manuais: PR de fork não dispara nenhum e não recebe acesso à AWS.
 - Os IDs das contas AWS são mascarados nos logs.
 
 ## Compilar no seu computador

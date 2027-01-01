@@ -29,6 +29,13 @@ namespace App.Infra
                 Env = new Environment { Region = "us-east-1" }
             });
 
+            // Este modelo só traz o AppWebDados. Pedido de outro padrão nasce assim, com login e banco,
+            // e o aviso aparece em todo synth e diff até alguém da Plataforma decidir a adaptação.
+            // SiteInterno sozinho não tem login: a página fica aberta a quem tiver o endereço.
+            if (config.Padrao != PadraoApp.AppWebDados)
+                Annotations.Of(pilha).AddWarningV2("infra-aws:padrao-diferente",
+                    $"O app.json pede o padrão {config.Padrao}, mas o modelo implanta AppWebDados (site com login, API e banco). Fale com a Plataforma para adaptar.");
+
             new AppWebDados(pilha, "App", new AppWebDadosProps
             {
                 PastaFrontend = "../frontend",

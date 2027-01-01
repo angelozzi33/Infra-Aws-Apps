@@ -48,7 +48,7 @@ namespace App.Backend
                 var metodo = req.RequestContext?.Http?.Method ?? "GET";
                 var caminho = (req.RawPath ?? "").TrimEnd('/');
                 var query = req.QueryStringParameters ?? new Dictionary<string, string>();
-                var mes = query.TryGetValue("mes", out var m) && RegexMes.IsMatch(m) ? m : DateTime.UtcNow.ToString("yyyy-MM");
+                var mes = query.TryGetValue("mes", out var m) && RegexMes.IsMatch(m) ? m : Transformacao.MesAtual(DateTimeOffset.UtcNow);
                 var corpo = req.Body ?? "";
                 if (req.IsBase64Encoded) corpo = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(corpo));
                 if (corpo.Length > 200_000) return Resposta(413, new { erro = "Conteúdo grande demais." });
